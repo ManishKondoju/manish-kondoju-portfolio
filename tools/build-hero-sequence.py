@@ -2,10 +2,18 @@
 """
 Build the hero's scroll-scrubbed pose sequence from a folder of renders.
 
-    python3 tools/build-hero-sequence.py <src-dir>
+    python3 tools/build-hero-sequence.py <src-dir | video-file> [count]
 
-Requires numpy, scipy and Pillow (not project dependencies - this is an
-offline asset step, run by hand when the source renders change).
+Requires numpy, scipy and Pillow, plus ffmpeg and rembg for video input (none
+are project dependencies - this is an offline asset step, run by hand when the
+source renders change).
+
+Prefer video. Separately generated stills cannot be blended into motion: across
+all 66 pairs of the twelve renders we tried, the best silhouette overlap between
+any two was 0.79, and even that pair visibly doubled when cross-faded. Renders
+differ in ways that are not movement - shirt wrinkles, finger rotation, the
+silhouette edge - so more stills raise the frame count without raising the
+overlap. Frames cut from one continuous clip overlap ~0.97 and just work.
 
 Why this exists: separately generated renders are not a sequence. They differ
 in framing (one of the first four was a full-body shot whose head measured
@@ -21,7 +29,7 @@ Every frame is then given the SAME head, taken from hero-head-source.webp,
 whose irises were painted out offline. That is what lets the cursor-following
 SVG eyes in HeroFigure.tsx sit on top of all of them.
 """
-import sys, json, pathlib
+import re, shutil, subprocess, sys, tempfile, pathlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -32,6 +40,38 @@ OUT = ROOT / 'public' / 'hero-seq'
 CANVAS = (1122, 1402)
 EXPORT_H, QUALITY = 1120, 80
 COLLAR = (640, 745)          # feather band for the head swap, below every neck
+
+
+def natural_key(p):
+    """1,2,...,10 - not 1,10,11,2. Plain sorting put frame 10 second."""
+    return [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', p.name)]
+
+
+def frames_from_video(path, count, workdir):
+    """Even samples from a clip, background removed."""
+    if not shutil.which('ffmpeg'):
+        raise SystemExit('ffmpeg not found')
+    raw = workdir / 'raw'
+    raw.mkdir()
+    dur = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                          '-of', 'csv=p=0', str(path)], capture_output=True, text=True).stdout.strip()
+    fps = count / float(dur)
+    print(f'clip is {float(dur):.2f}s; sampling {count} frames at {fps:.2f}fps')
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-i', str(path),
+                    '-vf', f'fps={fps}', '-vsync', '0', str(raw / '%03d.png')], check=True)
+
+    from rembg import remove, new_session
+    sess = new_session('u2net')
+    cut = workdir / 'cut'
+    cut.mkdir()
+    got = sorted(raw.iterdir(), key=natural_key)[:count]
+    for i, f in enumerate(got):
+        Image.open(f).convert('RGBA')
+        out = remove(Image.open(f).convert('RGBA'), session=sess)
+        out.save(cut / f'{i:03d}.png')
+        print(f'  matted {i+1}/{len(got)}', end='\r')
+    print(f'  matted {len(got)} frames        ')
+    return sorted(cut.iterdir(), key=natural_key)
 
 
 def head_metrics(alpha):
@@ -59,11 +99,17 @@ def place(img, m, ref, canvas=CANVAS):
     return out, s
 
 
-def main(src_dir):
-    files = sorted(p for p in pathlib.Path(src_dir).iterdir()
-                   if p.suffix.lower() in ('.webp', '.png', '.jpg', '.jpeg'))
+def main(src, count=40):
+    src = pathlib.Path(src)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='hero-seq-'))
+    if src.is_file():
+        files = frames_from_video(src, count, tmp)
+    else:
+        files = sorted((p for p in src.iterdir()
+                        if p.suffix.lower() in ('.webp', '.png', '.jpg', '.jpeg')),
+                       key=natural_key)
     if len(files) < 2:
-        raise SystemExit(f'need at least 2 frames, found {len(files)} in {src_dir}')
+        raise SystemExit(f'need at least 2 frames, found {len(files)}')
     print(f'{len(files)} source frames')
 
     imgs = [Image.open(p).convert('RGBA') for p in files]
@@ -129,7 +175,9 @@ def main(src_dir):
     print(f'\nwrote {len(placed)} frames to public/hero-seq/  ({total/1024:.0f} kB total)')
     print(f'largest jump: {worst:.1f}px  (aim for under ~15px)')
     print('\nNow set FRAMES in src/HeroFigure.tsx to the new count.')
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'hero-src')
+    main(sys.argv[1] if len(sys.argv) > 1 else 'hero-src',
+         int(sys.argv[2]) if len(sys.argv) > 2 else 40)
