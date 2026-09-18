@@ -25,9 +25,10 @@ The head is located from the row-width profile of the silhouette - hair
 widens, the neck pinches, the shoulders widen again. That is scale-free, so it
 works whatever the framing.
 
-Every frame is then given the SAME head, taken from hero-head-source.webp,
-whose irises were painted out offline. That is what lets the cursor-following
-SVG eyes in HeroFigure.tsx sit on top of all of them.
+Every frame is then given the SAME head, taken from public/hero-figure.webp -
+the static hero, whose irises were painted out offline. That is what lets the
+cursor-following SVG eyes in HeroFigure.tsx sit on top of all of them, so do
+not delete that file even if the hero stops using it directly.
 """
 import re, shutil, subprocess, sys, tempfile, pathlib
 import numpy as np
@@ -35,7 +36,7 @@ from PIL import Image
 from scipy import ndimage as nd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEAD_SRC = ROOT / 'tools' / 'hero-head-source.webp'
+HEAD_SRC = ROOT / 'public' / 'hero-figure.webp'
 OUT = ROOT / 'public' / 'hero-seq'
 CANVAS = (1122, 1402)
 EXPORT_H, QUALITY = 1120, 80
