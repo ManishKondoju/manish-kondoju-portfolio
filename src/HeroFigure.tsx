@@ -1,8 +1,23 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
 
 /**
- * The hero figure, with eyes that track the cursor.
+ * The hero figure: a four-pose image sequence scrubbed by scroll, with eyes
+ * that track the cursor.
+ *
+ * The four source renders were not a sequence - three were close-ups and the
+ * fourth a full-body shot whose head measured 1.42x smaller - so playing them
+ * in order jumped rather than animated. Each frame is registered offline onto
+ * a common head (found from the row-width profile: hair widens, neck pinches,
+ * shoulders widen again) so only the arms differ between them.
+ *
+ * The heads were separate renders too, differing across ~18% of their pixels,
+ * which made the face morph during the crossfade. So every frame wears the
+ * same head, composited above the collar - which also means the iris work
+ * below still applies, to all four.
  *
  * The irises were painted out of the source image offline and the eye whites
  * reconstructed, so what moves here is drawn on top in SVG. Each iris is
@@ -13,11 +28,14 @@ import gsap from 'gsap'
  * cursor to follow on a touch screen, and the static figure reads fine.
  */
 
-const FIG = { w: 842, h: 1402 }
+const FIG = { w: 1122, h: 1402 }
+
+// Folded to open. Scrubbed, so scrolling back up folds them again.
+const FRAMES = ['/hero-seq/0.webp', '/hero-seq/1.webp', '/hero-seq/2.webp', '/hero-seq/3.webp']
 
 const EYES = [
-  { id: 'l', cx: 350, cy: 504, r: 35, clip: '302,463 304,462 306,460 308,459 310,457 312,456 314,455 316,454 318,453 320,452 322,451 324,450 326,450 328,450 330,450 332,450 334,450 336,450 338,450 340,450 342,450 344,450 346,450 348,450 350,450 352,450 354,450 356,450 358,450 360,450 362,450 364,450 366,451 368,451 370,452 372,453 374,454 376,456 378,457 380,458 382,460 384,462 386,463 388,465 390,467 392,470 394,474 396,477 398,482 400,492 400,499 398,510 396,514 394,546 392,548 390,549 388,551 386,552 384,553 382,554 380,555 378,556 376,557 374,557 372,557 370,557 368,557 366,557 364,557 362,557 360,557 358,557 356,557 354,557 352,557 350,557 348,557 346,557 344,557 342,557 340,557 338,557 336,557 334,557 332,557 330,557 328,557 326,557 324,557 322,557 320,557 318,557 316,557 314,557 312,557 310,557 308,557 306,557 304,557 302,556' },
-  { id: 'r', cx: 539, cy: 487, r: 33, clip: '504,475 506,451 508,444 510,444 512,444 514,444 516,444 518,444 520,444 522,444 524,444 526,444 528,444 530,444 532,444 534,444 536,444 538,444 540,444 542,444 544,444 546,444 548,444 550,444 552,444 554,444 556,444 558,444 560,444 562,444 564,444 566,444 568,444 570,444 572,444 574,444 576,444 578,444 580,444 582,444 584,444 586,444 588,444 590,444 592,444 594,445 596,448 596,535 594,535 592,535 590,535 588,535 586,535 584,535 582,535 580,535 578,535 576,535 574,535 572,535 570,535 568,535 566,535 564,535 562,535 560,535 558,535 556,535 554,535 552,535 550,535 548,535 546,535 544,535 542,535 540,533 538,532 536,531 534,529 532,527 530,526 528,524 526,524 524,523 522,521 520,518 518,517 516,515 514,514 512,512 510,509 508,507 506,503 504,499' },
+  { id: 'l', cx: 478.2, cy: 495.0, r: 34.4, clip: '431.0,454.6 432.9,453.6 434.9,451.7 436.9,450.7 438.8,448.7 440.8,447.7 442.8,446.7 444.7,445.8 446.7,444.8 448.7,443.8 450.6,442.8 452.6,441.8 454.6,441.8 456.6,441.8 458.5,441.8 460.5,441.8 462.5,441.8 464.4,441.8 466.4,441.8 468.4,441.8 470.3,441.8 472.3,441.8 474.3,441.8 476.2,441.8 478.2,441.8 480.2,441.8 482.1,441.8 484.1,441.8 486.1,441.8 488.0,441.8 490.0,441.8 492.0,441.8 493.9,442.8 495.9,442.8 497.9,443.8 499.8,444.8 501.8,445.8 503.8,447.7 505.8,448.7 507.7,449.7 509.7,451.7 511.7,453.6 513.6,454.6 515.6,456.6 517.6,458.6 519.5,461.5 521.5,465.4 523.5,468.4 525.4,473.3 527.4,483.2 527.4,490.0 525.4,500.9 523.5,504.8 521.5,536.3 519.5,538.3 517.6,539.2 515.6,541.2 513.6,542.2 511.7,543.2 509.7,544.2 507.7,545.1 505.8,546.1 503.8,547.1 501.8,547.1 499.8,547.1 497.9,547.1 495.9,547.1 493.9,547.1 492.0,547.1 490.0,547.1 488.0,547.1 486.1,547.1 484.1,547.1 482.1,547.1 480.2,547.1 478.2,547.1 476.2,547.1 474.3,547.1 472.3,547.1 470.3,547.1 468.4,547.1 466.4,547.1 464.4,547.1 462.5,547.1 460.5,547.1 458.5,547.1 456.6,547.1 454.6,547.1 452.6,547.1 450.6,547.1 448.7,547.1 446.7,547.1 444.7,547.1 442.8,547.1 440.8,547.1 438.8,547.1 436.9,547.1 434.9,547.1 432.9,547.1 431.0,546.1' },
+  { id: 'r', cx: 664.2, cy: 478.2, r: 32.5, clip: '629.7,466.4 631.7,442.8 633.7,435.9 635.6,435.9 637.6,435.9 639.6,435.9 641.5,435.9 643.5,435.9 645.5,435.9 647.4,435.9 649.4,435.9 651.4,435.9 653.4,435.9 655.3,435.9 657.3,435.9 659.3,435.9 661.2,435.9 663.2,435.9 665.2,435.9 667.1,435.9 669.1,435.9 671.1,435.9 673.0,435.9 675.0,435.9 677.0,435.9 678.9,435.9 680.9,435.9 682.9,435.9 684.8,435.9 686.8,435.9 688.8,435.9 690.7,435.9 692.7,435.9 694.7,435.9 696.6,435.9 698.6,435.9 700.6,435.9 702.6,435.9 704.5,435.9 706.5,435.9 708.5,435.9 710.4,435.9 712.4,435.9 714.4,435.9 716.3,435.9 718.3,436.9 720.3,439.9 720.3,525.5 718.3,525.5 716.3,525.5 714.4,525.5 712.4,525.5 710.4,525.5 708.5,525.5 706.5,525.5 704.5,525.5 702.6,525.5 700.6,525.5 698.6,525.5 696.6,525.5 694.7,525.5 692.7,525.5 690.7,525.5 688.8,525.5 686.8,525.5 684.8,525.5 682.9,525.5 680.9,525.5 678.9,525.5 677.0,525.5 675.0,525.5 673.0,525.5 671.1,525.5 669.1,525.5 667.1,525.5 665.2,523.5 663.2,522.5 661.2,521.5 659.3,519.6 657.3,517.6 655.3,516.6 653.4,514.6 651.4,514.6 649.4,513.7 647.4,511.7 645.5,508.7 643.5,507.8 641.5,505.8 639.6,504.8 637.6,502.8 635.6,499.9 633.7,497.9 631.7,494.0 629.7,490.0' },
 ]
 
 // How far an iris may leave centre, in image units. Kept well inside the
@@ -67,16 +85,78 @@ export function HeroFigure() {
     }
   }, [])
 
+  // Scrub the sequence with scroll.
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const imgs = [...el.querySelectorAll<HTMLImageElement>('[data-frame]')]
+    if (imgs.length !== FRAMES.length) return
+
+    // Cross-dissolve, so four poses read as one continuous movement rather than
+    // four jump cuts. The head is identical in every frame, so only the arms
+    // ever dissolve.
+    //
+    // The outgoing frame stays fully opaque and only the incoming one fades up.
+    // Fading both to 0.5 seems symmetrical but these are cut-outs stacked over
+    // the page: 0.5 over 0.5 composites to 75% coverage, so mid-transition he
+    // turned translucent and the section behind showed through him.
+    const show = (pos: number) => {
+      const base = Math.min(imgs.length - 1, Math.floor(pos))
+      const frac = pos - base
+      imgs.forEach((img, i) => {
+        gsap.set(img, { opacity: i === base ? 1 : i === base + 1 ? frac : 0 })
+      })
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show(0)
+      return
+    }
+
+    // 320px, because he is anchored to the hero's bottom edge and is half off
+    // the top of the screen by about 300px of scroll. Running the sequence
+    // past that point would animate him where nobody can see him.
+    const proxy = { p: 0 }
+    const tween = gsap.fromTo(
+      proxy,
+      { p: 0 },
+      {
+        p: 1,
+        ease: 'none',
+        onUpdate: () => show(proxy.p * (FRAMES.length - 1)),
+        scrollTrigger: {
+          trigger: '.hero',
+          start: 'top top',
+          end: '+=320',
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+        },
+      },
+    )
+    show(0)
+
+    return () => {
+      tween.scrollTrigger?.kill()
+      tween.kill()
+    }
+  }, [])
+
   return (
     <div className="hero-figure" ref={root}>
-      <img
-        src="/hero-figure.webp"
-        width={FIG.w}
-        height={FIG.h}
-        alt=""
-        fetchPriority="high"
-        decoding="async"
-      />
+      <div className="hero-figure-seq">
+        {FRAMES.map((src, i) => (
+          <img
+            key={src}
+            src={src}
+            data-frame={i}
+            width={FIG.w}
+            height={FIG.h}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+          />
+        ))}
+      </div>
       <svg
         className="hero-figure-eyes"
         viewBox={`0 0 ${FIG.w} ${FIG.h}`}
