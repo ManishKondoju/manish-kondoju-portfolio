@@ -347,7 +347,9 @@ function App() {
     intro
       .from('.site-header', { y: -24, opacity: 0, duration: 0.8 })
       .from('.eyebrow', { y: 16, opacity: 0, duration: 0.7 }, '-=0.45')
-      .from('.hero-line', { yPercent: 108, duration: 1.15, stagger: 0.11 }, '-=0.4')
+      // The greeting leads the claim in, the way it reads across the page.
+      .from('.hero-name', { y: 20, opacity: 0, duration: 0.85 }, '-=0.35')
+      .from('.hero-line', { yPercent: 108, duration: 1.15, stagger: 0.11 }, '-=0.5')
       .from('.hero-intro, .hero-actions', { y: 26, opacity: 0, stagger: 0.1, duration: 0.9 }, '-=0.75')
       .from('.hero-system', { opacity: 0, scale: 0.96, duration: 1.2 }, '-=1')
 
@@ -474,12 +476,11 @@ function App() {
 
     // Hero drifts out of frame at two speeds as you leave it - copy rises
     // faster than the panel, which gives the exit some depth.
-    gsap.to('.hero-copy', {
-      yPercent: -18,
-      opacity: 0,
-      ease: 'none',
-      scrollTrigger: { trigger: '.hero', start: 'center center', end: 'bottom top', scrub: 1 },
-    })
+    // The two halves leave at different rates. Equal speeds read as one slab
+    // sliding; the split makes the figure the still point between them.
+    const leaving = { trigger: '.hero', start: 'center center', end: 'bottom top', scrub: 1 } as const
+    gsap.to('.hero-lead', { yPercent: -12, opacity: 0, ease: 'none', scrollTrigger: leaving })
+    gsap.to('.hero-claim', { yPercent: -26, opacity: 0, ease: 'none', scrollTrigger: leaving })
     gsap.to('.hero-system', {
       yPercent: -8,
       ease: 'none',
@@ -741,7 +742,10 @@ function App() {
 
       <section className="hero" aria-labelledby="hero-title" data-cam="0">
         <div className="hero-inner">
-          <div className="hero-copy">
+          {/* The introduction sits left of the figure and the claim sits right
+              of him, both on his eye line, so he reads as standing between the
+              two halves of the sentence rather than beside a block of text. */}
+          <div className="hero-copy hero-lead">
             {/* All six target roles cycle through one slot. Every role is in the
                 DOM, so screen readers and crawlers get the full list; CSS shows
                 only the first until GSAP takes over, which keeps it sane with
@@ -754,22 +758,10 @@ function App() {
                 ))}
               </span>
             </p>
-            <h1 id="hero-title">
-              I keep critical <span className="inline-image" aria-hidden="true" /> systems running, and build what comes next.
-            </h1>
-            <p className="hero-intro">
-              Three years owning production reliability for Citi&apos;s trading systems. Now building AI tools end to end.
+            <p className="hero-name">
+              <span className="hero-hi">Hi, I&apos;m</span>
+              Manish Kondoju<span className="hero-stop">.</span>
             </p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#work">
-                Explore my work
-                <span className="btn-icon"><ArrowDownRight size={15} aria-hidden="true" /></span>
-              </a>
-              <a className="button button-quiet" href="/Manish_Kumar_Kondoju_Resume.pdf" download>
-                Résumé
-                <span className="btn-icon"><Download size={14} aria-hidden="true" /></span>
-              </a>
-            </div>
           </div>
           {/* Figure and orbit share one centre, so they read as a single focal
               element rather than two competing ones. Depth already drives each
@@ -790,6 +782,25 @@ function App() {
 
             <div className="system-core">MK</div>
           </div>
+          </div>
+
+          <div className="hero-copy hero-claim">
+            <h1 id="hero-title">
+              I keep critical <span className="inline-image" aria-hidden="true" /> systems running, and build what comes next.
+            </h1>
+            <p className="hero-intro">
+              Three years owning production reliability for Citi&apos;s trading systems. Now building AI tools end to end.
+            </p>
+            <div className="hero-actions">
+              <a className="button button-primary" href="#work">
+                Explore my work
+                <span className="btn-icon"><ArrowDownRight size={15} aria-hidden="true" /></span>
+              </a>
+              <a className="button button-quiet" href="/Manish_Kumar_Kondoju_Resume.pdf" download>
+                Résumé
+                <span className="btn-icon"><Download size={14} aria-hidden="true" /></span>
+              </a>
+            </div>
           </div>
         </div>
       </section>

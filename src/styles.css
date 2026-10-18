@@ -303,27 +303,44 @@ section[id], #top { scroll-margin-top: 120px; }
   mask-image: radial-gradient(80% 70% at 20% 30%, #000 0%, transparent 75%);
 }
 
+/* Three columns: greeting, the figure's lane, the claim. The middle column
+   holds no content - it reserves the width that the absolutely centred
+   .hero-stage occupies, so the two text blocks cannot run under him. */
 .hero-inner {
   position: relative;
   z-index: 2;
   display: grid;
   width: 100%;
-  gap: clamp(48px, 6vw, 96px);
-  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 48px);
+  /* The outer columns are equal on purpose. Uneven ones put the middle
+     column's centre 32px left of the page centre, and .hero-stage is centred
+     on the PAGE - so the orbit sat off-centre in its own lane and an orbiting
+     term collided with the paragraph on the right. */
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.1fr) minmax(0, 1fr);
   align-items: center;
 }
 
 .hero-copy {
   position: relative;
+  /* Above .hero-stage, so an orbiting term passes behind the words instead of
+     printing over them. */
   z-index: 6;
   display: flex;
-  /* Held well clear of the centred figure; the hero stays asymmetric with the
-     copy left and open space right, but the figure itself is centred. */
-  max-width: min(38vw, 430px);
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
+}
+
+.hero-lead { grid-column: 1; }
+.hero-claim { grid-column: 3; }
+
+/* The greeting is flush toward the figure and the claim flush away from him,
+   so the gutter either side of him is even and the two blocks point at each
+   other rather than both running off to the left. */
+.hero-lead {
+  align-items: flex-end;
+  text-align: right;
 }
 
 /* Shared centre for the figure and the orbit. */
@@ -333,7 +350,9 @@ section[id], #top { scroll-margin-top: 120px; }
   bottom: 0;
   z-index: 2;
   display: grid;
-  width: min(70vw, 720px);
+  /* Sized to the middle column, not the viewport: wider than this and the
+     orbiting terms cross into the copy on either side. */
+  width: min(34vw, 490px);
   height: min(78vh, 640px);
   place-items: center;
   pointer-events: none;
@@ -395,12 +414,35 @@ section[id], #top { scroll-margin-top: 120px; }
 
 .hero h1 {
   max-width: 100%;
-  margin: 30px 0 26px;
+  margin: 0 0 26px;
   font-size: clamp(2.3rem, 3.3vw, 3.5rem);
   font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 1.02;
 }
+
+/* The greeting is set at the claim's size, not under it, so the hero reads as
+   one sentence spoken across him instead of a caption facing a headline. */
+.hero-name {
+  margin: 22px 0 0;
+  font-size: clamp(2.1rem, 3.3vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  color: var(--text);
+}
+
+.hero-hi {
+  display: block;
+  margin-bottom: 0.12em;
+  color: var(--text-3);
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+}
+
+/* One accent mark in the whole hero. The full stop is the only place it can
+   land without competing with anything. */
+.hero-stop { color: var(--acid); }
 
 /* The inline glyph in the headline - a lens, not a gradient blob. */
 .inline-image {
@@ -465,8 +507,12 @@ section[id], #top { scroll-margin-top: 120px; }
   left: 50%;
   top: 50%;
   z-index: 3;
-  width: min(72vw, 700px);
-  height: min(72vw, 700px);
+  /* Narrow and tall rather than square. The orbit radii are measured from this
+     box, so its WIDTH is what decides whether a term swings out into the copy
+     either side of him; its height costs nothing, since the column above and
+     below him is empty. */
+  width: min(100%, 480px);
+  height: min(72vh, 600px);
   max-height: 100%;
   transform: translate(-50%, -50%);
 }
@@ -1659,7 +1705,17 @@ html.has-custom-cursor button { cursor: none; }
    column collapses to ~160px. Stack instead: copy first, figure under it. The
    orbit is decorative and has no room left, so it sits this one out. */
 @media (max-width: 900px) {
+  /* One column, and the figure moves below both text blocks so the greeting
+     still introduces him before he appears. */
+  .hero-inner { grid-template-columns: minmax(0, 1fr); }
   .hero-copy { max-width: 100%; }
+  .hero-lead,
+  .hero-claim { grid-column: 1; }
+  .hero-lead { order: 1; align-items: flex-start; text-align: left; }
+  .hero-claim { order: 2; }
+  .hero-stage { order: 3; }
+  .hero-name { margin-top: 20px; }
+  .hero-claim h1 { margin-top: 18px; }
 
   .hero-stage {
     position: relative;
