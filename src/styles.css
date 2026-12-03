@@ -28,7 +28,9 @@
   /* Type. All three verified AA on paper, card and sunken surfaces. */
   --text: #241b19;
   --text-2: #5b4f4a;
-  --text-3: #6b5e58;
+  /* Was #6b5e58. Darkened just enough (L 0.118 -> 0.098) to hold 4.5:1 over
+     the section veils with ink behind them; on bare paper it now reads 5.9:1. */
+  --text-3: #625650;
 
   /* One accent, taken from the polo in the video. The raw blue fails contrast
      as text (3.2:1) and as a CTA fill (3.8:1), so it stays decorative and
@@ -55,6 +57,17 @@
   --t-slow: 700ms;
 
   --shell-max: 1440px;
+
+  /* Section veils over the fluid backdrop. Translucent paper rather than
+     solid, so the ink reads through every section below the hero; the two
+     tones keep the alternating section rhythm the solid fills used to give.
+     Opacity is set from contrast measurement, not taste. The darkest ink the
+     shader can output is #5c8fd8; composited under these veils it lands at
+     L 0.635 / 0.674, which keeps --text-2, --text-3 and --acid-ink at AA
+     wherever a plume drifts behind them. At the first values tried (0.62 and
+     0.66) eighteen labels, dates and footer lines fell to 3.7-4.0:1. */
+  --veil-void: rgba(239, 235, 232, 0.72);
+  --veil-surface: rgba(246, 243, 241, 0.74);
 
   font-family: 'Cabinet Grotesk', 'Helvetica Neue', Arial, sans-serif;
   color: var(--text);
@@ -284,10 +297,8 @@ section[id], #top { scroll-margin-top: 120px; }
   align-items: center;
   overflow: hidden;
   padding: 150px max(6vw, calc((100% - var(--shell-max)) / 2)) 90px;
-  background:
-    radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, 0.85), transparent 58%),
-    radial-gradient(90% 70% at 92% 8%, var(--acid-soft), transparent 60%),
-    var(--void);
+  /* Nothing painted here: the hero is where the ink runs at full strength. */
+  background: transparent;
 }
 
 .hero::after {
@@ -295,6 +306,8 @@ section[id], #top { scroll-margin-top: 120px; }
   inset: 0;
   content: '';
   pointer-events: none;
+  /* The blueprint grid fought the ink - two textures in one place. */
+  display: none;
   opacity: 0.5;
   background-image:
     linear-gradient(var(--hairline) 1px, transparent 1px),
@@ -457,7 +470,10 @@ section[id], #top { scroll-margin-top: 120px; }
 .hero-hi {
   display: block;
   margin-bottom: 0.3em;
-  color: var(--text-3);
+  /* The hero has no veil - it is where the ink runs at full strength - and
+     against its darkest tone only --text clears AA (4.98:1). --text-3 fell to
+     1.9:1. Hierarchy comes from size here, not from greying it out. */
+  color: var(--text);
   font-size: clamp(0.95rem, 1.3vw, 1.4rem);
   letter-spacing: -0.015em;
 }
@@ -484,7 +500,9 @@ section[id], #top { scroll-margin-top: 120px; }
 .hero-intro {
   max-width: 46ch;
   margin: 0;
-  color: var(--text-2);
+  /* Same reason as .hero-hi: --text-2 drops to 2.4:1 when a plume passes
+     behind it. */
+  color: var(--text);
   font-size: clamp(1rem, 1.15vw, 1.16rem);
   line-height: 1.62;
 }
@@ -677,7 +695,7 @@ section[id], #top { scroll-margin-top: 120px; }
    Capabilities - asymmetric bento
    ------------------------------------------------------------- */
 
-.capabilities { background: var(--void); }
+.capabilities { background: var(--veil-void); }
 
 .capability-grid {
   display: grid;
@@ -771,7 +789,7 @@ section[id], #top { scroll-margin-top: 120px; }
   display: grid;
   gap: clamp(36px, 5vw, 80px);
   grid-template-columns: minmax(0, 0.34fr) minmax(0, 1fr);
-  background: var(--surface);
+  background: var(--veil-surface);
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
 }
@@ -797,7 +815,7 @@ section[id], #top { scroll-margin-top: 120px; }
    Work - project tiles, true double-bezel
    ------------------------------------------------------------- */
 
-.work { background: var(--void); }
+.work { background: var(--veil-void); }
 
 .work-heading { margin-bottom: clamp(40px, 4vw, 64px); }
 .work-heading .eyebrow { margin-bottom: 26px; }
@@ -1126,7 +1144,7 @@ section[id], #top { scroll-margin-top: 120px; }
    Experience
    ------------------------------------------------------------- */
 
-.experience { background: var(--surface); border-top: 1px solid var(--hairline); }
+.experience { background: var(--veil-surface); border-top: 1px solid var(--hairline); }
 
 .experience-layout {
   display: grid;
@@ -1164,7 +1182,9 @@ section[id], #top { scroll-margin-top: 120px; }
 
 .timeline-place {
   margin: 8px 0 16px;
-  color: var(--acid);
+  /* --acid-ink, not --acid: this is 12px text, and raw --acid was 3.2:1 even on
+     plain paper - it failed before the ink went in behind it. */
+  color: var(--acid-ink);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1183,7 +1203,7 @@ section[id], #top { scroll-margin-top: 120px; }
    Skills
    ------------------------------------------------------------- */
 
-.skills { background: var(--void); }
+.skills { background: var(--veil-void); }
 
 .skill-grid {
   display: grid;
@@ -1278,7 +1298,7 @@ section[id], #top { scroll-margin-top: 120px; }
   display: grid;
   gap: clamp(36px, 5vw, 80px);
   grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
-  background: var(--surface);
+  background: var(--veil-surface);
   border-top: 1px solid var(--hairline);
 }
 
@@ -1313,7 +1333,9 @@ section[id], #top { scroll-margin-top: 120px; }
 }
 
 .evidence-content strong {
-  color: var(--acid);
+  /* Display size, so it only needs 3:1 - but raw --acid fell to 2.3:1 with
+     ink behind the veil. */
+  color: var(--acid-ink);
   font-size: clamp(3rem, 5.6vw, 6rem);
   font-weight: 500;
   letter-spacing: -0.06em;
@@ -1358,9 +1380,7 @@ section[id], #top { scroll-margin-top: 120px; }
 .contact {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(70% 60% at 80% 20%, var(--acid-soft), transparent 60%),
-    var(--void);
+  background: var(--veil-void);
   border-top: 1px solid var(--hairline);
 }
 
@@ -1455,7 +1475,7 @@ footer {
   gap: 24px;
   padding: 28px max(6vw, calc((100% - var(--shell-max)) / 2));
   border-top: 1px solid var(--hairline);
-  background: var(--void);
+  background: var(--veil-void);
   color: var(--text-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;

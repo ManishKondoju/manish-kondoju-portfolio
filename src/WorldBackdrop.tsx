@@ -1,8 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { FluidScene } from './FluidScene'
 
-// Deferred so the three.js chunk never blocks first paint - the page reads fine
-// on paper alone while this loads in behind it.
-const WorldScene = lazy(() => import('./WorldScene').then((m) => ({ default: m.WorldScene })))
+// WorldScene used to mount here. Hiding it changed 0 of 19.4M pixels across
+// every viewport of the page - each section paints an opaque background over
+// it - so it was a full-size three.js canvas drawing every frame unseen. The
+// fluid replaces it, and the sections now let the backdrop through.
 
 function supportsWebGL() {
   try {
@@ -24,14 +26,16 @@ export function WorldBackdrop() {
   const [reducedMotion, setReducedMotion] = useState(false)
   const [tabVisible, setTabVisible] = useState(true)
 
+  const [narrow, setNarrow] = useState(false)
+
   useEffect(() => {
-    const wide = window.matchMedia('(min-width: 900px)').matches
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Desktop/tablet only. A phone gets the paper, which is the right trade for
-    // battery and load time on a page this long.
-    if (!wide || !supportsWebGL()) return
+    if (!supportsWebGL()) return
+    // Phones get the ink too, but as one painted frame rather than a running
+    // loop. The old rule kept phones on bare paper to save battery and load
+    // time; a single draw costs neither, and there is no three.js to load now.
+    setNarrow(!window.matchMedia('(min-width: 900px)').matches)
+    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     setReady(true)
-    setReducedMotion(still)
   }, [])
 
   useEffect(() => {
@@ -45,9 +49,7 @@ export function WorldBackdrop() {
 
   return (
     <div className="world-scene" aria-hidden="true">
-      <Suspense fallback={null}>
-        <WorldScene still={reducedMotion || !tabVisible} />
-      </Suspense>
+      <FluidScene still={reducedMotion || narrow || !tabVisible} />
     </div>
   )
 }
