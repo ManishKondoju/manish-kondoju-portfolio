@@ -476,11 +476,23 @@ function App() {
 
     // Hero drifts out of frame at two speeds as you leave it - copy rises
     // faster than the panel, which gives the exit some depth.
-    // The two halves leave at different rates. Equal speeds read as one slab
-    // sliding; the split makes the figure the still point between them.
+    // Parallax across the hero's whole scroll, not just its exit, so the depth
+    // is visible while you are still in it. Three planes:
+    //
+    //   the name  lags DOWN the page (positive y). Everything is being pulled
+    //             up by the scroll, so lagging is what reads as far away.
+    //   the figure is the anchor and gets nothing. He is also the only one of
+    //             the three already carrying a CSS transform, so leaving him
+    //             alone avoids GSAP overwriting his translateX(-50%).
+    //   the claim races up (negative y), so it reads as nearest.
+    const drift = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 } as const
+    gsap.to('.hero-name', { yPercent: 26, ease: 'none', scrollTrigger: drift })
+    gsap.to('.hero-claim', { yPercent: -22, ease: 'none', scrollTrigger: drift })
+
+    // The fade is separate and starts halfway, so the planes have the first
+    // half of the hero to separate before anything begins leaving.
     const leaving = { trigger: '.hero', start: 'center center', end: 'bottom top', scrub: 1 } as const
-    gsap.to('.hero-lead', { yPercent: -12, opacity: 0, ease: 'none', scrollTrigger: leaving })
-    gsap.to('.hero-claim', { yPercent: -26, opacity: 0, ease: 'none', scrollTrigger: leaving })
+    gsap.to('.hero-lead, .hero-claim', { opacity: 0, ease: 'none', scrollTrigger: leaving })
     gsap.to('.hero-system', {
       yPercent: -8,
       ease: 'none',
@@ -760,7 +772,8 @@ function App() {
             </p>
             <p className="hero-name">
               <span className="hero-hi">Hi, I&apos;m</span>
-              Manish Kondoju<span className="hero-stop">.</span>
+              <span className="hero-first">Manish</span>
+              <span className="hero-last">Kondoju<span className="hero-stop">.</span></span>
             </p>
           </div>
           {/* Figure and orbit share one centre, so they read as a single focal

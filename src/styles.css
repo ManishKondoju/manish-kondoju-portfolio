@@ -335,12 +335,14 @@ section[id], #top { scroll-margin-top: 120px; }
 .hero-lead { grid-column: 1; }
 .hero-claim { grid-column: 3; }
 
-/* The greeting is flush toward the figure and the claim flush away from him,
-   so the gutter either side of him is even and the two blocks point at each
-   other rather than both running off to the left. */
+/* The greeting starts at the left margin and is allowed to run out of its own
+   column, passing behind the figure. z-index 1 is the whole point: .hero-stage
+   sits at 2, so the name goes UNDER him while the claim, at 6, stays over
+   everything. .hero already clips, so the overrun cannot scroll the page. */
 .hero-lead {
-  align-items: flex-end;
-  text-align: right;
+  z-index: 1;
+  align-items: flex-start;
+  text-align: left;
 }
 
 /* Shared centre for the figure and the orbit. */
@@ -423,21 +425,41 @@ section[id], #top { scroll-margin-top: 120px; }
 
 /* The greeting is set at the claim's size, not under it, so the hero reads as
    one sentence spoken across him instead of a caption facing a headline. */
+/* Three tiers, because the figure's left edge is only ~470px from the margin.
+   One display-size line long enough to read as a backdrop runs straight into
+   him and loses its tail - at 115px "Kondoju." sat entirely behind him. So the
+   FIRST name takes the display size and tucks its last letter behind his
+   shoulder, and the surname sits under it at a size that clears him. */
 .hero-name {
-  margin: 22px 0 0;
-  font-size: clamp(2.1rem, 3.3vw, 3.5rem);
+  position: relative;
+  width: max-content;
+  margin: 18px 0 0;
   font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 1.02;
+  letter-spacing: -0.055em;
+  line-height: 0.9;
   color: var(--text);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.hero-first {
+  display: block;
+  font-size: clamp(3rem, 12.4vw, 11.5rem);
+}
+
+.hero-last {
+  display: block;
+  margin-top: 0.06em;
+  font-size: clamp(1.9rem, 5.2vw, 5rem);
+  letter-spacing: -0.05em;
 }
 
 .hero-hi {
   display: block;
-  margin-bottom: 0.12em;
+  margin-bottom: 0.3em;
   color: var(--text-3);
-  font-size: 0.42em;
-  letter-spacing: -0.02em;
+  font-size: clamp(0.95rem, 1.3vw, 1.4rem);
+  letter-spacing: -0.015em;
 }
 
 /* One accent mark in the whole hero. The full stop is the only place it can
@@ -1712,6 +1734,11 @@ html.has-custom-cursor button { cursor: none; }
   .hero-lead,
   .hero-claim { grid-column: 1; }
   .hero-lead { order: 1; align-items: flex-start; text-align: left; }
+  /* No figure beside it down here, so nothing to run behind - keep it on the
+     grid and let it wrap like normal copy. */
+  .hero-name { width: auto; white-space: normal; }
+  .hero-first { font-size: clamp(2.4rem, 13vw, 3.6rem); }
+  .hero-last { font-size: clamp(1.7rem, 9vw, 2.6rem); }
   .hero-claim { order: 2; }
   .hero-stage { order: 3; }
   .hero-name { margin-top: 20px; }
