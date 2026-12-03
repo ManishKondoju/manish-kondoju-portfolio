@@ -26,14 +26,19 @@ export function WorldBackdrop() {
   const [reducedMotion, setReducedMotion] = useState(false)
   const [tabVisible, setTabVisible] = useState(true)
 
-  const [narrow, setNarrow] = useState(false)
+  const [touch, setTouch] = useState(false)
 
   useEffect(() => {
     if (!supportsWebGL()) return
-    // Phones get the ink too, but as one painted frame rather than a running
-    // loop. The old rule kept phones on bare paper to save battery and load
-    // time; a single draw costs neither, and there is no three.js to load now.
-    setNarrow(!window.matchMedia('(min-width: 900px)').matches)
+    // Phones and tablets get the ink too, but as one painted frame rather than
+    // a running loop. The old rule kept phones on bare paper to save battery
+    // and load time; a single draw costs neither, and there is no three.js to
+    // load now.
+    //
+    // Keyed on a touch-first pointer, not on width. A width cut-off froze the
+    // ink in any desktop window under 900px - a narrow browser or a side pane
+    // is not a phone, and has no battery reason to stand still.
+    setTouch(window.matchMedia('(pointer: coarse)').matches)
     setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     setReady(true)
   }, [])
@@ -49,7 +54,7 @@ export function WorldBackdrop() {
 
   return (
     <div className="world-scene" aria-hidden="true">
-      <FluidScene still={reducedMotion || narrow || !tabVisible} />
+      <FluidScene still={reducedMotion || touch || !tabVisible} />
     </div>
   )
 }

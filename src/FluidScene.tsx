@@ -96,7 +96,9 @@ export function FluidScene({ still }: { still: boolean }) {
       premultipliedAlpha: false,
       powerPreference: 'low-power',
     })
-    if (!gl) return
+    // A context lost to the GPU (driver reset, too many contexts) leaves the
+    // plain paper, which is the same page without the ink.
+    if (!gl || gl.isContextLost()) return
 
     const compile = (type: number, src: string) => {
       const sh = gl.createShader(type)!
@@ -192,7 +194,13 @@ export function FluidScene({ still }: { still: boolean }) {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
       wakeRef.current = () => {}
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      // Free what this run made, but never the context itself. StrictMode
+      // mounts every effect twice in dev and the second run gets this same
+      // canvas back; losing the context here handed it a dead one, every GL
+      // call after that was a silent no-op, and the dev server showed no ink
+      // at all. The production build never double-mounts, so it hid there.
+      gl.deleteBuffer(buf)
+      gl.deleteProgram(prog)
     }
   }, [])
 
